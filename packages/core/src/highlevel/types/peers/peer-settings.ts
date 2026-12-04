@@ -115,6 +115,23 @@ export class PeerSettings {
     return null
   }
 
+  /** Whether this chat was marked as spam */
+  get isSpam(): boolean {
+    return this.raw.spam!
+  }
+
+  /** User who invited the current user to this bot */
+  get botInviter(): User | null {
+    if (!this.raw.botInviterId || !this._peers) return null
+    return new User(this._peers.user(this.raw.botInviterId))
+  }
+
+  /** Owner of this bot */
+  get botOwner(): User | null {
+    if (!this.raw.botOwnerId || !this._peers) return null
+    return new User(this._peers.user(this.raw.botOwnerId))
+  }
+
   /** Distance in meters between us and the user */
   get geoDistance(): number | null {
     return this.raw.geoDistance ?? null
@@ -164,4 +181,4 @@ export class PeerSettings {
 }
 
 makeInspectable(PeerSettings)
-memoizeGetters(PeerSettings, ['actionBar'])
+memoizeGetters(PeerSettings, ['actionBar', 'botInviter', 'botOwner'])

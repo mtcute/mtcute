@@ -756,6 +756,7 @@ export class UpdatesManager {
               }
               break
             case 'messageActionChatJoinedByLink':
+            case 'messageActionBotInvite':
               if (!(await fetchPeer(msg.action.inviterId))) {
                 return missing
               }
@@ -818,6 +819,7 @@ export class UpdatesManager {
         break
       case 'updateInlineBotWidgetQuery':
       case 'updateBotWidgetCopyQuery':
+      case 'updateBotProfileWidgetQuery':
         if (!(await fetchPeer(upd.userId))) return missing
         break
       case 'updateMessageWidgetData':
@@ -903,6 +905,9 @@ export class UpdatesManager {
           break
         case 'messageActionChatDeleteUser':
           store(msg.action.userId)
+          break
+        case 'messageActionBotInvite':
+          store(msg.action.inviterId)
           break
       }
     }

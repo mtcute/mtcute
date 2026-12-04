@@ -932,6 +932,49 @@ export interface ActionGramTransfer {
 
   /** Whether the {@link comment} is encrypted */
   commentEncrypted: boolean
+
+  /** Name of the onramp provider used to buy TON */
+  onrampProviderName?: string
+}
+
+/** An on-chain purchase offer was made for a star gift */
+export interface ActionStarGiftOnchainOffer {
+  readonly type: 'star_gift_onchain_offer'
+
+  accepted: boolean
+  declined: boolean
+  cancelled: boolean
+  expired: boolean
+  settled: boolean
+  cancelling: boolean
+
+  /** Whether the current user is the buyer */
+  isBuyer: boolean
+
+  offerId: tl.Long
+  gift: StarGiftUnique
+
+  /** Offered amount, in nanotons */
+  amount: tl.Long
+
+  /** Service fee, in basis points */
+  feeBps: number
+
+  expiresAt: Date
+  offerAddress: string
+
+  /** Amount refunded to the buyer, in nanotons */
+  buyerRefund?: tl.Long
+
+  /** Fine charged, in nanotons */
+  fine?: tl.Long
+}
+
+/** A user invited the current user to the bot */
+export interface ActionBotInvite {
+  readonly type: 'bot_invite'
+
+  inviter: User
 }
 
 /** A TON Connect request was sent to the wallet */
@@ -1051,6 +1094,8 @@ export type MessageAction
     | ActionManagedBotCreated
     | ActionChangeCommunity
     | ActionGramTransfer
+    | ActionStarGiftOnchainOffer
+    | ActionBotInvite
     | ActionWalletTonConnectRequest
     | ActionNoPaidMessagesTokenUsed
     | ActionSuggestedPostApproved
@@ -1598,6 +1643,33 @@ export function _messageActionFromTl(this: Message, act: tl.TypeMessageAction): 
         transactionId: act.transactionId,
         comment: act.comment,
         commentEncrypted: act.commentEncrypted!,
+        onrampProviderName: act.onrampProviderName,
+      }
+    case 'messageActionStarGiftOnchainOffer':
+      if (act.gift._ !== 'starGiftUnique') return null
+
+      return {
+        type: 'star_gift_onchain_offer',
+        accepted: act.accepted!,
+        declined: act.declined!,
+        cancelled: act.cancelled!,
+        expired: act.expired!,
+        settled: act.settled!,
+        cancelling: act.cancelling!,
+        isBuyer: act.buyer!,
+        offerId: act.offerId,
+        gift: new StarGiftUnique(act.gift, this._peers),
+        amount: act.amount,
+        feeBps: act.feeBps,
+        expiresAt: new Date(act.expiresAt * 1000),
+        offerAddress: act.offerAddress,
+        buyerRefund: act.buyerRefund,
+        fine: act.fine,
+      }
+    case 'messageActionBotInvite':
+      return {
+        type: 'bot_invite',
+        inviter: new User(this._peers.user(act.inviterId)),
       }
     case 'messageActionWalletTonConnectRequest':
       return {

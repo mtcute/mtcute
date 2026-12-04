@@ -234,6 +234,9 @@
       "via_bot_id",
       "via_business_bot_id"
     ],
+    "messageActionBotInvite": [
+      "inviter_id"
+    ],
     "messageActionChangeCommunity": [
       "community_id"
     ],
@@ -319,7 +322,9 @@
       "chat_id"
     ],
     "peerSettings": [
-      "business_bot_id"
+      "business_bot_id",
+      "bot_inviter_id",
+      "bot_owner_id"
     ],
     "peerUser": [
       "user_id"
@@ -413,6 +418,15 @@
       "bot_id"
     ],
     "updateBotPrecheckoutQuery": [
+      "user_id"
+    ],
+    "updateBotProfileWidget": [
+      "bot_id"
+    ],
+    "updateBotProfileWidgetData": [
+      "bot_id"
+    ],
+    "updateBotProfileWidgetQuery": [
       "user_id"
     ],
     "updateBotPurchasedPaidMedia": [

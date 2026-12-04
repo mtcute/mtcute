@@ -161,6 +161,13 @@ export class Dialog {
   }
 
   /**
+   * Whether this chat was marked as spam
+   */
+  get isSpam(): boolean {
+    return this.raw.spam!
+  }
+
+  /**
    * Whether this chat was manually marked as unread
    */
   get isManuallyUnread(): boolean {

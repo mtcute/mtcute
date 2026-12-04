@@ -96,6 +96,7 @@ function mapCompatStarGift(obj: tlCompat.TypeStarGift): tl.TypeStarGift {
     case 'starGiftUnique_layer214':
     case 'starGiftUnique_layer218':
     case 'starGiftUnique_layer221':
+    case 'starGiftUnique_layer233':
       return {
         ...obj,
         _: 'starGiftUnique',
@@ -140,6 +141,15 @@ function mapCompatBotVerification(obj: tlCompat.TypeBotVerification): tl.TypeBot
         _: 'botVerification',
         description: { _: 'textWithEntities', text: obj.description, entities: [] },
       }
+    default:
+      return obj
+  }
+}
+
+function mapCompatPeerSettings(obj: tlCompat.TypePeerSettings): tl.TypePeerSettings {
+  switch (obj._) {
+    case 'peerSettings_layer233':
+      return replaceType(obj, 'peerSettings')
     default:
       return obj
   }
@@ -201,6 +211,12 @@ function mapCompatPageBlock(obj: tlCompat.TypePageBlock): tl.TypePageBlock {
       }
     case 'pageBlockBlockquote_layer228':
       return replaceType(obj, 'pageBlockBlockquote')
+    case 'pageBlockBlockquoteBlocks_layer233':
+      return {
+        ...obj,
+        _: 'pageBlockBlockquoteBlocks',
+        blocks: obj.blocks.map(mapCompatPageBlock),
+      }
     case 'pageBlockList':
       return {
         ...obj,
@@ -287,6 +303,8 @@ function mapCompatMessageAction(obj: tlCompat.TypeMessageAction): tl.TypeMessage
       }
     case 'messageActionPaidMessagesPrice_layer203':
       return replaceType(obj, 'messageActionPaidMessagesPrice')
+    case 'messageActionGramTransfer_layer233':
+      return replaceType(obj, 'messageActionGramTransfer')
     case 'messageActionSetChatTheme_layer211':
       return {
         _: 'messageActionSetChatTheme',
@@ -542,6 +560,7 @@ function mapCompatObject(obj: tlCompat.TlObject): tl.TlObject {
     case 'starGiftUnique_layer214':
     case 'starGiftUnique_layer218':
     case 'starGiftUnique_layer221':
+    case 'starGiftUnique_layer233':
     case 'starGift_layer202':
     case 'starGift_layer206':
     case 'starGift_layer209':
@@ -581,11 +600,13 @@ function mapCompatObject(obj: tlCompat.TlObject): tl.TlObject {
     case 'messageActionStarGift_layer218':
     case 'messageActionStarGiftUnique_layer221':
     case 'messageActionStarGiftUnique_layer228':
+    case 'messageActionGramTransfer_layer233':
       return mapCompatMessageAction(obj)
     case 'userFull_layer199':
       return {
         ...dropFields(obj, ['premiumGifts']),
         _: 'userFull',
+        settings: mapCompatPeerSettings(obj.settings),
         botVerification: obj.botVerification ? mapCompatBotVerification(obj.botVerification) : undefined,
       }
     case 'userFull_layer200':
@@ -595,9 +616,11 @@ function mapCompatObject(obj: tlCompat.TlObject): tl.TlObject {
     case 'userFull_layer214':
     case 'userFull_layer223':
     case 'userFull_layer231':
+    case 'userFull_layer233':
       return {
         ...obj,
         _: 'userFull',
+        settings: mapCompatPeerSettings(obj.settings),
         botVerification: obj.botVerification ? mapCompatBotVerification(obj.botVerification) : undefined,
       }
     case 'user_layer199':
@@ -632,6 +655,8 @@ function mapCompatObject(obj: tlCompat.TlObject): tl.TlObject {
       }
     case 'botCommand_layer227':
       return replaceType(obj, 'botCommand')
+    case 'peerSettings_layer233':
+      return mapCompatPeerSettings(obj)
     case 'phoneCallDiscardReasonAllowGroupCall_layer202':
       // removed constructor in favor of phoneCallDiscardReasonMigrateConferenceCall,
       // which requires extra info we don't have
@@ -733,6 +758,7 @@ function mapCompatObject(obj: tlCompat.TlObject): tl.TlObject {
       return mapCompatReplyMarkup(obj)
     case 'pageBlockOrderedList_layer225':
     case 'pageBlockBlockquote_layer228':
+    case 'pageBlockBlockquoteBlocks_layer233':
       return mapCompatPageBlock(obj)
     case 'pageListOrderedItemBlocks_layer225':
       return mapCompatPageListOrderedItem(obj)
