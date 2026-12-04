@@ -151,6 +151,7 @@ export class UpdatesManager {
   cptsMod: Map<number, number> = new Map()
   channelDiffTimeouts: Map<number, timers.Timer> = new Map()
   channelsOpened: Map<number, number> = new Map()
+  channelDiffExpected: Map<number, { pts?: number, maxMsgId?: number }> = new Map()
   // channels we got CHANNEL_PRIVATE for when fetching diff — skip gap handling.
   // invalidated when an updateChannel for that channel arrives
   inaccessibleChannels: Set<number> = new Set()
@@ -273,6 +274,7 @@ export class UpdatesManager {
       timers.clearTimeout(timer)
     }
     this.channelDiffTimeouts.clear()
+    this.channelDiffExpected.clear()
 
     this.updatesLoopActive = false
     this.client.onServerUpdate.remove(this.handleUpdate)
@@ -972,6 +974,7 @@ export class UpdatesManager {
     }
 
     let lastTimeout = 0
+    let maxMsgId = 0
 
     for (;;) {
       const diff = await client.call({
@@ -999,6 +1002,7 @@ export class UpdatesManager {
       if (diff._ === 'updates.channelDifferenceTooLong') {
         if (diff.dialog._ === 'dialog') {
           pts = diff.dialog.pts!
+          maxMsgId = Math.max(maxMsgId, diff.dialog.topMessage)
         }
 
         if (this.params.onChannelTooLong) {
@@ -1038,6 +1042,7 @@ export class UpdatesManager {
 
       diff.newMessages.forEach((message) => {
         log.debug('processing message %d (%s) from diff for channel %d', message.id, message._, channelId)
+        maxMsgId = Math.max(maxMsgId, message.id)
 
         if (message._ === 'messageEmpty') return
 
@@ -1068,8 +1073,24 @@ export class UpdatesManager {
     cpts.set(channelId, pts)
     cptsMod.set(channelId, pts)
 
+    const expected = this.channelDiffExpected.get(channelId)
+    this.channelDiffExpected.delete(channelId)
+
     // schedule next fetch
-    if (lastTimeout !== 0 && channelsOpened.has(channelId)) {
+    if (expected && ((expected.pts && expected.pts > pts) || (expected.maxMsgId && expected.maxMsgId > maxMsgId))) {
+      log.debug(
+        'channel difference for %d did not reach expected state (pts: %d/%d, msg: %d/%d), re-fetching in 1s',
+        channelId,
+        pts,
+        expected.pts,
+        maxMsgId,
+        expected.maxMsgId,
+      )
+      channelDiffTimeouts.set(
+        channelId,
+        timers.setTimeout(() => this._fetchChannelDifferenceViaUpdate(channelId), 1000),
+      )
+    } else if (lastTimeout !== 0 && channelsOpened.has(channelId)) {
       log.debug('scheduling next fetch for channel %d in %d seconds', channelId, lastTimeout)
       channelDiffTimeouts.set(
         channelId,
@@ -1111,6 +1132,7 @@ export class UpdatesManager {
           })
           .then((ok) => {
             requestedDiff.delete(channelId)
+            if (!ok) this.channelDiffExpected.delete(channelId)
 
             if (!ok && !this.inaccessibleChannels.has(channelId)) {
               this.log.debug('channel difference for %d failed, falling back to common diff', channelId)
@@ -1119,6 +1141,19 @@ export class UpdatesManager {
           }),
       )
     }
+  }
+
+  _fetchChannelDifferenceOnTooLong(requestedDiff: Map<number, Promise<void>>, upd: tl.RawUpdateChannelTooLong): void {
+    const maxMsgId = this.client.storage.self.getCached()?.isBot ? undefined : upd.lastMsgId
+
+    if (upd.pts || maxMsgId) {
+      const expected = this.channelDiffExpected.get(upd.channelId) ?? {}
+      if (upd.pts && upd.pts > (expected.pts ?? 0)) expected.pts = upd.pts
+      if (maxMsgId && maxMsgId > (expected.maxMsgId ?? 0)) expected.maxMsgId = maxMsgId
+      this.channelDiffExpected.set(upd.channelId, expected)
+    }
+
+    this._fetchChannelDifferenceLater(requestedDiff, upd.channelId, upd.pts)
   }
 
   _fetchChannelDifferenceViaUpdate(channelId: number, pts?: number): void {
@@ -1196,7 +1231,7 @@ export class UpdatesManager {
           upd.pts,
         )
 
-        this._fetchChannelDifferenceLater(requestedDiff, upd.channelId, upd.pts)
+        this._fetchChannelDifferenceOnTooLong(requestedDiff, upd)
 
         return
       }
@@ -1616,7 +1651,7 @@ export class UpdatesManager {
                       update.channelId,
                       update.pts,
                     )
-                    this._fetchChannelDifferenceLater(requestedDiff, update.channelId, update.pts)
+                    this._fetchChannelDifferenceOnTooLong(requestedDiff, update)
                     continue
                   case 'updatePtsChanged':
                     // see https://github.com/tdlib/td/blob/07c1d53a6d3cb1fad58d2822e55eef6d57363581/td/telegram/UpdatesManager.cpp#L4051

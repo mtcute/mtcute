@@ -6,6 +6,7 @@ import { assertTypeIsNot, hasValueAtKey } from '../../../utils/type-assertions.j
 import { makeInspectable } from '../../utils/index.js'
 import { memoizeGetters } from '../../utils/memoize.js'
 
+import { ForumTopic } from '../peers/forum-topic.js'
 import { parsePeer } from '../peers/peer.js'
 import { PeersIndex } from '../peers/peers-index.js'
 import { DraftMessage } from './draft-message.js'
@@ -29,6 +30,7 @@ export class Dialog {
     readonly raw: tl.RawDialog,
     readonly _peers: PeersIndex,
     readonly _messages: Map<number, tl.TypeMessage>,
+    readonly _topics: tl.RawForumTopic[] = [],
   ) {}
 
   /**
@@ -50,7 +52,9 @@ export class Dialog {
       messages.set(getMarkedPeerId(msg.peerId), msg)
     })
 
-    const arr = dialogs.dialogs.filter(hasValueAtKey('_', 'dialog')).map(it => new Dialog(it, peers, messages))
+    const topics = dialogs.topics?.filter(hasValueAtKey('_', 'forumTopic'))
+
+    const arr = dialogs.dialogs.filter(hasValueAtKey('_', 'dialog')).map(it => new Dialog(it, peers, messages, topics))
 
     if (limit) {
       return arr.slice(0, limit)
@@ -230,6 +234,28 @@ export class Dialog {
   }
 
   /**
+   * Forum topic containing {@link lastMessage} (if any)
+   */
+  get lastMessageTopic(): ForumTopic | null {
+    const cid = this.peer.id
+    const msg = this._messages.get(cid)
+    if (!msg || msg._ === 'messageEmpty') return null
+
+    // ref: https://github.com/tdlib/td/blob/master/td/telegram/MessageTopic.cpp
+    let topicId = 1
+    if (msg._ === 'messageService' && msg.action._ === 'messageActionTopicCreate') {
+      topicId = msg.id
+    } else if (msg.replyTo?._ === 'messageReplyHeader' && msg.replyTo.forumTopic) {
+      topicId = msg.replyTo.replyToTopId ?? msg.replyTo.replyToMsgId ?? 1
+    }
+
+    const topic = this._topics.find(it => it.id === topicId && getMarkedPeerId(it.peer) === cid)
+    if (!topic) return null
+
+    return new ForumTopic(topic, this._peers, new Map([[msg.id, msg]]))
+  }
+
+  /**
    * ID of the last read outgoing message in this dialog
    */
   get lastReadOutgoing(): number {
@@ -295,5 +321,5 @@ export class Dialog {
   }
 }
 
-memoizeGetters(Dialog, ['peer', 'lastMessage', 'draftMessage'])
+memoizeGetters(Dialog, ['peer', 'lastMessage', 'lastMessageTopic', 'draftMessage'])
 makeInspectable(Dialog)
