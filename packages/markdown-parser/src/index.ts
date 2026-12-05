@@ -167,6 +167,24 @@ function parse(
     chunks: (string | { sub: Substitution })[]
   } | undefined
 
+  function closeBlockquoteLine(lineEnd: number) {
+    if (currentBlockquoteStart == null) return
+
+    const prevEnd = prevBlockquote ? prevBlockquote.offset + prevBlockquote.length : Number.NaN
+    if (currentBlockquoteStart - 1 === prevEnd) {
+      // extend the previous entity
+      prevBlockquote!.length = lineEnd - prevBlockquote!.offset
+    } else {
+      if (prevBlockquote) entities.push(prevBlockquote)
+      prevBlockquote = {
+        _: 'messageEntityBlockquote',
+        offset: currentBlockquoteStart,
+        length: lineEnd - currentBlockquoteStart,
+      }
+    }
+    currentBlockquoteStart = null
+  }
+
   function feed(text: string) {
     const len = text.length
     let pos = 0
@@ -427,21 +445,7 @@ function parse(
           pos = len
         }
 
-        if (currentBlockquoteStart != null) {
-          const prevEnd = prevBlockquote ? prevBlockquote.offset + prevBlockquote.length : Number.NaN
-          if (currentBlockquoteStart - 1 === prevEnd) {
-            // extend the previous entity
-            prevBlockquote!.length += result.length - currentBlockquoteStart
-          } else {
-            if (prevBlockquote) entities.push(prevBlockquote)
-            prevBlockquote = {
-              _: 'messageEntityBlockquote',
-              offset: currentBlockquoteStart,
-              length: result.length - currentBlockquoteStart - 1,
-            }
-          }
-          currentBlockquoteStart = null
-        }
+        closeBlockquoteLine(result.length - 1)
         continue
       }
 
@@ -589,6 +593,7 @@ function parse(
     insertLiteral(stacks[name].pop()!.offset, tag)
   }
 
+  closeBlockquoteLine(result.length)
   if (prevBlockquote) entities.push(prevBlockquote)
 
   // trim text on both sides and adjust offsets

@@ -727,6 +727,11 @@ some more text
       )
     })
 
+    it('should handle quotes on the last line', () => {
+      test(md_`> ${'quote'}`, [createEntity('messageEntityBlockquote', 0, 5)], 'quote')
+      test(md_`text\n> quote\n> more`, [createEntity('messageEntityBlockquote', 5, 10)], 'text\nquote\nmore')
+    })
+
     it('should interpolate inside links', () => {
       test(
         md_`[${'link'}](${'https'}://example.com/\\)${'foo'}/bar/${'baz'}?foo=bar&baz=${'egg'})`,
