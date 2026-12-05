@@ -285,6 +285,17 @@ export const LAYER = ${layer};\n`
 
   const namespaces = groupTlEntriesByNamespace(schema.entries)
 
+  // unions are declared in the namespace of the type name, which may differ from the constructor's namespace
+  const unionsByNamespace: Record<string, Record<string, 1>> = {}
+  for (const entry of schema.entries) {
+    if (entry.kind !== 'class') continue
+
+    const ns = splitNameToNamespace(entry.type)[0] ?? ''
+    unionsByNamespace[ns] ??= {}
+    unionsByNamespace[ns][entry.type] = 1
+    namespaces[ns] ??= []
+  }
+
   // collect all isAny functions for module-level export declarations
   const isAnyDeclarations: string[] = []
 
@@ -292,17 +303,13 @@ export const LAYER = ${layer};\n`
     const entries = namespaces[ns]
     const indentSize = ns === '' ? 4 : 8
 
-    const unions: Record<string, 1> = {}
+    const unions = unionsByNamespace[ns] ?? {}
 
     if (ns !== '') {
       ts += `\n    namespace ${ns} {\n`
     }
 
     entries.forEach((entry) => {
-      if (entry.kind === 'class') {
-        unions[entry.type] = 1
-      }
-
       ts += `${indent(indentSize, generateTypescriptDefinitionsForTlEntry(entry, {
         baseNamespace: `${namespace}.`,
         errors,

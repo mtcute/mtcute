@@ -300,3 +300,39 @@ exports[`generateTypescriptDefinitionsForTlSchema > writes simple schemas 2`] = 
 export const LAYER = 0;
 export const isAnyTest = /*#__PURE__*/ _isAny('test');"
 `;
+
+exports[`generateTypescriptDefinitionsForTlSchema > writes unions into the namespace of the type, not the constructor 1`] = `
+"interface RawTestFoo {
+    _: 'testFoo';
+}
+interface RpcCallReturn extends test.RpcCallReturn {
+}
+
+namespace test {
+    /**
+     * RPC method returns {@link tl.test.TypeFoo}
+     */
+    interface RawGetFooRequest {
+        _: 'test.getFoo';
+    }
+    interface RpcCallReturn {
+        'test.getFoo': tl.test.TypeFoo
+    }
+    type TypeFoo = tl.RawTestFoo
+    function isAnyFoo(o: object): o is TypeFoo
+}
+type RpcMethod =
+    | tl.test.RawGetFooRequest
+
+type TlObject =
+    | tl.RawTestFoo
+    | tl.test.RawGetFooRequest
+}
+export declare function isAnyTest_Foo(o: object): o is tl.test.TypeFoo"
+`;
+
+exports[`generateTypescriptDefinitionsForTlSchema > writes unions into the namespace of the type, not the constructor 2`] = `
+"onst a = arguments; return function(o) { if (typeof o !== 'object' || o === null) return false; for (let i = 0; i < a.length; i++) if (o._ === a[i]) return true; return false } }
+export const LAYER = 0;
+export const isAnyTest_Foo = /*#__PURE__*/ _isAny('testFoo');"
+`;

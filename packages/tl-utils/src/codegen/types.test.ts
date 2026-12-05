@@ -131,4 +131,12 @@ describe('generateTypescriptDefinitionsForTlSchema', () => {
       'test.getTest = test.Test;',
     )
   })
+
+  it('writes unions into the namespace of the type, not the constructor', () => {
+    test(
+      'testFoo = test.Foo;\n',
+      '---functions---\n',
+      'test.getFoo = test.Foo;',
+    )
+  })
 })
