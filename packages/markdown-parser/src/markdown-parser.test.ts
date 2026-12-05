@@ -240,6 +240,19 @@ describe('MarkdownMessageEntityParser', () => {
         '/* /*/* /*/*/* __/_ /_/_ /_/_/___ __/- /-/-__ /-/-/-'.replace(/\//g, '\\'),
       )
     })
+
+    it('should round-trip escaped symbols at entity boundaries and line starts', () => {
+      const inputs: TextWithEntities[] = [
+        { text: 'a_', entities: [createEntity('messageEntityBold', 0, 1)] },
+        { text: '_a_', entities: [createEntity('messageEntityItalic', 1, 1)] },
+        { text: 'a_', entities: [createEntity('messageEntityCode', 0, 1)] },
+        { text: '> hi\n> there', entities: [] },
+      ]
+
+      for (const input of inputs) {
+        expect(md_(md_.unparse(input))).eql(input)
+      }
+    })
   })
 
   describe('parse', () => {
@@ -586,6 +599,17 @@ describe('MarkdownMessageEntityParser', () => {
           [createEntity('messageEntityItalic', 17, 6)],
           'plain **bold and italic',
         )
+        test('```js\ncode **bold**', [createEntity('messageEntityBold', 11, 4)], '```js\ncode bold')
+        test('meow `woof **bold**', [createEntity('messageEntityBold', 11, 4)], 'meow `woof bold')
+        test('__meow **woof__', [createEntity('messageEntityItalic', 0, 11)], 'meow **woof')
+        test('**meow\n> woof\nmeow', [createEntity('messageEntityBlockquote', 7, 4)], '**meow\nwoof\nmeow')
+      })
+
+      it('should not parse escaped symbols inside unterminated entities', () => {
+        test('`a\\`', [], '`a`')
+        test('`a \\*\\*b\\*\\*', [], '`a **b**')
+        test('**a \\_\\_b\\_\\_', [], '**a __b__')
+        test('[link](https://example.com/\\_\\_a\\_\\_', [], '[link](https://example.com/__a__')
       })
     })
   })
@@ -717,6 +741,16 @@ some more text
         md_`[emoji](tg://emoji?id=${Long.fromNumber(123123)})`,
         [createEntity('messageEntityCustomEmoji', 0, 5, { documentId: Long.fromNumber(123123) })],
         'emoji',
+      )
+    })
+
+    it('should not parse strings inside unterminated entities', () => {
+      test(md_`**a ${'__b__'}`, [], '**a __b__')
+      test(md_`\`a ${'__b__'}`, [], '`a __b__')
+      test(
+        md_`\`a ${new MessageEntity(createEntity('messageEntityItalic', 0, 1), 'b')} **c**`,
+        [createEntity('messageEntityItalic', 3, 1), createEntity('messageEntityBold', 5, 1)],
+        '`a b c',
       )
     })
 

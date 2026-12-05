@@ -14,7 +14,7 @@ const TAG_SPOILER = '||'
 const TAG_CODE = '`'
 const TAG_PRE = '```'
 
-const TO_BE_ESCAPED = /[*_\-~`[\\\]|]/g
+const TO_BE_ESCAPED = /[*_\-~`[\\\]|>]/g
 
 /**
  * Escape a string to be safely used in Markdown.
@@ -53,9 +53,9 @@ function unparse(input: InputText): string {
     let start = entity.offset
     let end = start + entity.length
 
-    if (start > text.length) continue
+    if (start > input.text.length) continue
     if (start < 0) start = 0
-    if (end > text.length) end = text.length
+    if (end > input.text.length) end = input.text.length
 
     if (hasEscaped) {
       // determine number of escape chars since the beginning of the string
@@ -66,7 +66,7 @@ function unparse(input: InputText): string {
       }
       start += escapedPos
 
-      while (escapedPos < escaped.length && escaped[escapedPos] <= end) {
+      while (escapedPos < escaped.length && escaped[escapedPos] < end) {
         escapedPos += 1
       }
       end += escapedPos
@@ -140,9 +140,11 @@ function unparse(input: InputText): string {
   return text
 }
 
+type Substitution = InputText | MessageEntity | Long | boolean | number | undefined | null
+
 function parse(
   strings: TemplateStringsArray | string,
-  ...sub: (InputText | MessageEntity | Long | boolean | number | undefined | null)[]
+  ...sub: Substitution[]
 ): TextWithEntities {
   const entities: tl.TypeMessageEntity[] = []
   let result = ''
@@ -158,9 +160,17 @@ function parse(
   let insideLinkUrl = false
   let pendingLinkUrl = ''
 
+  let rawCapture: {
+    stack: 'code' | 'pre' | 'link'
+    tag: string
+    entitiesCount: number
+    chunks: (string | { sub: Substitution })[]
+  } | undefined
+
   function feed(text: string) {
     const len = text.length
     let pos = 0
+    let captureStart = rawCapture ? 0 : -1
 
     while (pos < len) {
       const c = text[pos]
@@ -183,6 +193,7 @@ function parse(
           ent.length = result.length - ent.offset
           entities.push(ent)
           insideCode = false
+          rawCapture = undefined
           pos += 1
         } else {
           pos += 1
@@ -202,6 +213,7 @@ function parse(
             ent.length = result.length - ent.offset
             entities.push(ent)
             insidePre = false
+            rawCapture = undefined
             pos += 3
             continue
 
@@ -239,6 +251,8 @@ function parse(
         insideLink = false
         insideLinkUrl = true
         stacks.link.push(ent)
+        rawCapture = { stack: 'link', tag: '](', entitiesCount: entities.length, chunks: [] }
+        captureStart = pos
         continue
       }
 
@@ -256,6 +270,7 @@ function parse(
         let url = pendingLinkUrl
         pendingLinkUrl = ''
         insideLinkUrl = false
+        rawCapture = undefined
 
         if (!url.length) continue
 
@@ -335,6 +350,8 @@ function parse(
               language,
             })
             insidePre = true
+            rawCapture = { stack: 'pre', tag: `${TAG_PRE}${language}\n`, entitiesCount: entities.length, chunks: [] }
+            captureStart = pos
           }
         } else {
           pos += 1
@@ -345,6 +362,8 @@ function parse(
             length: 0,
           })
           insideCode = true
+          rawCapture = { stack: 'code', tag: TAG_CODE, entitiesCount: entities.length, chunks: [] }
+          captureStart = pos
         }
 
         continue
@@ -442,14 +461,18 @@ function parse(
       result += c
       pos += 1
     }
+
+    if (rawCapture && captureStart !== -1) {
+      rawCapture.chunks.push(text.slice(captureStart))
+    }
   }
 
   if (typeof strings === 'string') strings = [strings] as unknown as TemplateStringsArray
 
-  sub.forEach((it, idx) => {
-    feed(strings[idx])
-
+  function feedSubstitution(it: Substitution) {
     if (typeof it === 'boolean' || !it) return
+
+    rawCapture?.chunks.push({ sub: it })
 
     if (insideLinkUrl) {
       if (typeof it === 'string' || typeof it === 'number') {
@@ -482,11 +505,14 @@ function parse(
         }
       }
     }
+  }
+
+  sub.forEach((it, idx) => {
+    feed(strings[idx])
+    feedSubstitution(it)
   })
 
   feed(strings[strings.length - 1])
-
-  if (prevBlockquote) entities.push(prevBlockquote)
 
   function adjustOffsets(from: number, by: number): void {
     for (const ent of entities) {
@@ -508,46 +534,62 @@ function parse(
     }
   }
 
-  for (const [name, stack] of Object.entries(stacks)) {
-    if (stack.length > 1) {
-      // todo: is this even possible?
-      throw new Error(`Malformed ${name} entity`)
-    }
+  function insertLiteral(at: number, literal: string): void {
+    result = result.slice(0, at) + literal + result.slice(at)
 
-    if (stack.length) {
-      // unterminated entity
-      switch (name) {
-        case 'link': {
-          const startOffset = stack.pop()!.offset
-          insideLink = false
-          insideLinkUrl = false
-          const url = pendingLinkUrl
-          pendingLinkUrl = ''
-          result = `${result.substring(0, startOffset)}[${result.substring(startOffset)}](`
-          adjustOffsets(startOffset, 1)
-          feed(url)
-          break
-        }
-        default: {
-          const startOffset = stack.pop()!.offset
-          const tag = {
-            Bold: TAG_BOLD,
-            Italic: TAG_ITALIC,
-            Underline: TAG_UNDERLINE,
-            Strike: TAG_STRIKE,
-            Spoiler: TAG_SPOILER,
-            code: TAG_CODE,
-          }[name]
-          if (!tag) throw new Error(`invalid tag ${name}`) // should never happen
-          const remaining = result.substring(startOffset)
-          result = `${result.substring(0, startOffset)}${tag}`
-          adjustOffsets(startOffset, tag.length)
-          feed(remaining)
-          break
-        }
+    for (const ent of prevBlockquote ? [...entities, prevBlockquote] : entities) {
+      if (ent.offset >= at) ent.offset += literal.length
+      else if (ent.offset + ent.length > at) ent.length += literal.length
+    }
+    for (const stack of Object.values(stacks)) {
+      for (const ent of stack) {
+        if (ent.offset >= at) ent.offset += literal.length
       }
     }
+    if (currentBlockquoteStart !== null && currentBlockquoteStart >= at) currentBlockquoteStart += literal.length
   }
+
+  for (;;) {
+    if (rawCapture) {
+      const { stack, tag, entitiesCount, chunks } = rawCapture
+      rawCapture = undefined
+      insideCode = insidePre = insideLink = insideLinkUrl = false
+      pendingLinkUrl = ''
+
+      const ent = stacks[stack].pop()!
+      entities.length = entitiesCount
+      if (stack === 'link') {
+        insertLiteral(ent.offset, '[')
+      } else {
+        result = result.slice(0, ent.offset)
+      }
+      result += tag
+
+      for (const chunk of chunks) {
+        if (typeof chunk === 'string') feed(chunk)
+        else feedSubstitution(chunk.sub)
+      }
+      continue
+    }
+
+    const name = Object.keys(stacks).find(name => stacks[name].length > 0)
+    if (!name) break
+
+    const tag = {
+      Bold: TAG_BOLD,
+      Italic: TAG_ITALIC,
+      Underline: TAG_UNDERLINE,
+      Strike: TAG_STRIKE,
+      Spoiler: TAG_SPOILER,
+      link: '[',
+    }[name]
+    if (!tag) throw new Error(`invalid tag ${name}`) // should never happen
+
+    if (name === 'link') insideLink = false
+    insertLiteral(stacks[name].pop()!.offset, tag)
+  }
+
+  if (prevBlockquote) entities.push(prevBlockquote)
 
   // trim text on both sides and adjust offsets
   const resultTrimmed = result.trimStart()
