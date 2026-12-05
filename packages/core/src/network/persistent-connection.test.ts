@@ -2,6 +2,7 @@ import type { BasicDcOption } from '../utils/index.js'
 import type { PersistentConnectionParams } from './persistent-connection.js'
 import type { ITelegramConnection, TelegramTransport } from './transports/abstract.js'
 import { FakeConnection } from '@fuman/net'
+import { sleep } from '@fuman/utils'
 import { defaultPlatform, defaultTestCryptoProvider } from '@mtcute/test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -91,6 +92,43 @@ describe('PersistentConnection', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('should reconnect after a quick disconnect-reconnect cycle', async () => {
+    const connect = vi.fn(async (dc: BasicDcOption) => new FakeConnection<BasicDcOption>(dc))
+    const conn = await createConnection({ dc: reachable, connect })
+    try {
+      conn.connect()
+      await vi.waitFor(() => expect(conn.isConnected).toBe(true))
+
+      const closed = conn.disconnectManual()
+      conn.reconnect()
+      await closed
+
+      await vi.waitFor(() => expect(conn.isConnected).toBe(true))
+      expect(connect).toHaveBeenCalledTimes(2)
+    } finally {
+      await conn.destroy()
+    }
+  })
+
+  it('should stay disconnected when disconnected again while waiting for the previous close', async () => {
+    const connect = vi.fn(async (dc: BasicDcOption) => new FakeConnection<BasicDcOption>(dc))
+    const conn = await createConnection({ dc: reachable, connect })
+    try {
+      conn.connect()
+      await vi.waitFor(() => expect(conn.isConnected).toBe(true))
+
+      void conn.disconnectManual()
+      conn.reconnect()
+      await conn.disconnectManual()
+      await sleep(10)
+
+      expect(conn.isConnected).toBe(false)
+      expect(connect).toHaveBeenCalledTimes(1)
+    } finally {
+      await conn.destroy()
+    }
   })
 
   it('should resume a connection waiting for reconnection backoff when changing transport', async () => {

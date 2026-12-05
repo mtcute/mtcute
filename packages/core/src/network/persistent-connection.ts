@@ -90,6 +90,9 @@ export abstract class PersistentConnection {
   // closed (manually or for good) — otherwise close() would block until
   // the wait expires, and the connect would still proceed afterwards
   private _connectAbort?: AbortController
+  // fuman refuses to connect while a previous close() is still in progress
+  private _closing?: Promise<void>
+  private _closeSeq = 0
 
   // params.dc followed by params.dcFallbacks, params.dc is always one of these
   private _dcCandidates: BasicDcOption[]
@@ -348,7 +351,7 @@ export abstract class PersistentConnection {
   async changeTransport(transport: TelegramTransport): Promise<void> {
     const reconnect = this._fuman.isConnected || this._fuman.isConnecting || this._fuman.isWaiting
     this._connectAbort?.abort()
-    await this._fuman.close()
+    await this._closeFuman()
 
     this._failedConnects = 0
     this.params.transport = transport
@@ -359,15 +362,39 @@ export abstract class PersistentConnection {
     if (reconnect && !this._inactive && !this._disconnectedManually && !this._destroyed) this.connect()
   }
 
+  private _closeFuman(): Promise<void> {
+    this._closeSeq += 1
+    const promise = this._fuman.close()
+    this._closing = promise
+
+    const cleanup = () => {
+      if (this._closing === promise) this._closing = undefined
+    }
+    promise.then(cleanup, cleanup)
+
+    return promise
+  }
+
   connect(): void {
     if (this._destroyed) {
       this.log.warn('tried to connect a destroyed connection, ignoring')
       return
     }
 
-    this._fuman.connect(this._fumanAddress)
-
     this._inactive = false
+
+    if (this._closing) {
+      const seq = this._closeSeq
+      const connectAfterClose = () => {
+        if (this._destroyed || seq !== this._closeSeq) return
+        this.connect()
+      }
+      this._closing.then(connectAfterClose, connectAfterClose)
+
+      return
+    }
+
+    this._fuman.connect(this._fumanAddress)
   }
 
   reconnect(): void {
@@ -390,7 +417,7 @@ export abstract class PersistentConnection {
     }
     this._disconnectedManually = true
     this._connectAbort?.abort()
-    await this._fuman.close()
+    await this._closeFuman()
     this._failedConnects = 0
   }
 
@@ -400,7 +427,7 @@ export abstract class PersistentConnection {
     }
     this._destroyed = true
     this._connectAbort?.abort()
-    await this._fuman.close()
+    await this._closeFuman()
   }
 
   protected _rescheduleInactivity(): void {
@@ -414,7 +441,7 @@ export abstract class PersistentConnection {
     this._inactive = true
     this._inactivityTimeout = null
     this._connectAbort?.abort()
-    Promise.resolve(this._fuman.close()).catch((err) => {
+    this._closeFuman().catch((err) => {
       this.log.warn('error closing transport: %e', err)
     })
   }
