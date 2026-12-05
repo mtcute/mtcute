@@ -56,6 +56,10 @@ export class TelegramStorageManager {
     )
   }
 
+  open(): void {
+    this.peers.open()
+  }
+
   async close(): Promise<void> {
     await this.peers.close()
   }

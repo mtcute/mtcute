@@ -51,6 +51,7 @@ export class PeersService extends BaseService {
   private _cache: LruMap<number, CacheItem>
   private _pendingWrites = new Map<number, IPeersRepository.PeerInfo>()
   private _pendingWritesTimer: timers.Timer | null = null
+  private _closed = false
   constructor(
     private options: PeersServiceOptions,
     private _peers: IPeersRepository,
@@ -63,7 +64,17 @@ export class PeersService extends BaseService {
     this._writePending = this._writePending.bind(this)
   }
 
+  /** Resume batching writes of cached peers after {@link close} */
+  open(): void {
+    this._closed = false
+  }
+
+  /**
+   * Write pending peers and stop batching: peers stored after this
+   * (e.g. by updates still being handled) are written immediately
+   */
   async close(): Promise<void> {
+    this._closed = true
     if (this._pendingWritesTimer) {
       timers.clearTimeout(this._pendingWritesTimer)
       this._pendingWritesTimer = null
@@ -268,7 +279,7 @@ export class PeersService extends BaseService {
       }
     }
 
-    if (cached && this.options.updatesWriteInterval !== 0) {
+    if (cached && this.options.updatesWriteInterval !== 0 && !this._closed) {
       const oldAccessHash = (cached.peer as Extract<tl.TypeInputPeer, { accessHash?: unknown }>).accessHash
 
       if (oldAccessHash?.eq(accessHash)) {

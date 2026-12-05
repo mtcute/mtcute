@@ -112,6 +112,7 @@ export class BaseTelegramClient implements ITelegramClient {
 
   private _prepare = asyncResettable(async () => {
     await this.mt.prepare()
+    this.storage.open()
 
     const self = await this.storage.self.fetch()
     this.log.prefix = `[USER ${self?.userId ?? 'n/a'}] `
