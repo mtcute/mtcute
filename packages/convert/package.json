@@ -10,9 +10,9 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@mtcute/core": "workspace:^",
-    "@fuman/utils": "0.0.23",
-    "@fuman/net": "0.0.23",
-    "@fuman/io": "0.0.23"
+    "@fuman/utils": "0.0.24",
+    "@fuman/net": "0.0.24",
+    "@fuman/io": "0.0.24"
   },
   "peerDependencies": {
     "@mtcute/node": "workspace:^"

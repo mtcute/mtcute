@@ -24,8 +24,8 @@
   },
   "dependencies": {
     "long": "catalog:",
-    "@fuman/utils": "0.0.23",
-    "@fuman/net": "0.0.23"
+    "@fuman/utils": "0.0.24",
+    "@fuman/net": "0.0.24"
   },
   "devDependencies": {
     "@mtcute/tl-utils": "workspace:^"

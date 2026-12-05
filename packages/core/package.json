@@ -24,9 +24,9 @@
     "gen-tl": "tsx ./scripts/tl/gen-code.ts"
   },
   "dependencies": {
-    "@fuman/io": "0.0.23",
-    "@fuman/net": "0.0.23",
-    "@fuman/utils": "0.0.23",
+    "@fuman/io": "0.0.24",
+    "@fuman/net": "0.0.24",
+    "@fuman/utils": "0.0.24",
     "@mtcute/file-id": "workspace:^",
     "@mtcute/tl-runtime": "workspace:^",
     "@types/events": "3.0.0",

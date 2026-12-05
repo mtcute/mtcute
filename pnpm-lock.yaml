@@ -24,8 +24,8 @@ importers:
         specifier: 0.0.23
         version: 0.0.23(typedoc@0.28.15(typescript@5.9.3))(typescript@5.9.3)(vite@7.2.7(@types/node@24.10.3)(tsx@4.17.0)(yaml@2.8.2))(ws@8.18.3)
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@types/bun':
         specifier: ^1.3.2
         version: 1.3.4
@@ -111,8 +111,8 @@ importers:
   e2e:
     dependencies:
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       better-sqlite3:
         specifier: 12.10.0
         version: 12.10.0
@@ -145,17 +145,17 @@ importers:
   packages/bun:
     dependencies:
       '@fuman/bun':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/io':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/net':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -176,14 +176,14 @@ importers:
   packages/convert:
     dependencies:
       '@fuman/io':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/net':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -198,14 +198,14 @@ importers:
   packages/core:
     dependencies:
       '@fuman/io':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/net':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/file-id':
         specifier: workspace:^
         version: link:../file-id
@@ -266,17 +266,17 @@ importers:
   packages/deno:
     dependencies:
       '@fuman/deno':
-        specifier: jsr:@fuman/deno@0.0.23
-        version: '@jsr/fuman__deno@0.0.23'
+        specifier: jsr:@fuman/deno@0.0.24
+        version: '@jsr/fuman__deno@0.0.24'
       '@fuman/io':
-        specifier: jsr:@fuman/io@0.0.23
-        version: '@jsr/fuman__io@0.0.23'
+        specifier: jsr:@fuman/io@0.0.24
+        version: '@jsr/fuman__io@0.0.24'
       '@fuman/net':
-        specifier: jsr:@fuman/net@0.0.23
-        version: '@jsr/fuman__net@0.0.23'
+        specifier: jsr:@fuman/net@0.0.24
+        version: '@jsr/fuman__net@0.0.24'
       '@fuman/utils':
-        specifier: jsr:@fuman/utils@0.0.23
-        version: '@jsr/fuman__utils@0.0.23'
+        specifier: jsr:@fuman/utils@0.0.24
+        version: '@jsr/fuman__utils@0.0.24'
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -300,8 +300,8 @@ importers:
   packages/dispatcher:
     dependencies:
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -313,8 +313,8 @@ importers:
   packages/file-id:
     dependencies:
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/tl-runtime':
         specifier: workspace:^
         version: link:../tl-runtime
@@ -346,14 +346,14 @@ importers:
   packages/node:
     dependencies:
       '@fuman/net':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/node':
-        specifier: 0.0.23
-        version: 0.0.23(ws@8.18.3)
+        specifier: 0.0.24
+        version: 0.0.24(ws@8.18.3)
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -402,11 +402,11 @@ importers:
   packages/test:
     dependencies:
       '@fuman/net':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -430,8 +430,8 @@ importers:
   packages/tl-runtime:
     dependencies:
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       long:
         specifier: 'catalog:'
         version: 5.3.2
@@ -448,8 +448,8 @@ importers:
   packages/wasm:
     devDependencies:
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -463,11 +463,11 @@ importers:
   packages/web:
     dependencies:
       '@fuman/net':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@fuman/utils':
-        specifier: 0.0.23
-        version: 0.0.23
+        specifier: 0.0.24
+        version: 0.0.24
       '@mtcute/core':
         specifier: workspace:^
         version: link:../core
@@ -1264,8 +1264,8 @@ packages:
       typedoc:
         optional: true
 
-  '@fuman/bun@0.0.23':
-    resolution: {integrity: sha512-M33uaVxss2hh33SL+lECfEUPXKWcRyjIFCX0v1pxLKN3tjqqXFuUa5GYkj7OJ5QlzafI6OPoB+u6oUZ42kJaBA==}
+  '@fuman/bun@0.0.24':
+    resolution: {integrity: sha512-9I0MvkvP442wgjlewx8JJ4TGAlBXX8Tum532dyzVwwecivCAYes2oJ+e1B5NPeyDZYnkPfvjmP17va5t3ucstg==}
 
   '@fuman/fetch@0.5.0':
     resolution: {integrity: sha512-JRWY1Y/1f9sPP1plwM2knP48R9SRH4+98smzB7i3Kk6kIAy5n3RpHT/nl+Zdo9hM1LAC1A7JLp0T5EN9HlNOfw==}
@@ -1278,11 +1278,25 @@ packages:
   '@fuman/io@0.0.23':
     resolution: {integrity: sha512-ln1hhwaX357gMK5GPjur2H8y/l2EM98VZXj/BweMwQJHqPSyL8GUIMZaom9dSfNf+n9ujSgqoHF0J5vkhSPMhQ==}
 
+  '@fuman/io@0.0.24':
+    resolution: {integrity: sha512-z+k7lzQ2XSuAY4kRqpzXRE3SLeRwo+1FQK5S0hKxs44aULFndjOJDdzco3I9dmf1KqMuma+LdWRgJs9TqGothg==}
+
   '@fuman/net@0.0.23':
     resolution: {integrity: sha512-qBLUeq6iC+bfIUeP1HPZ4Bqu9LECdKcZ8WsXtEpeXOl6B0tOAwg0gxWuh8/tV/vClUUnVBRoTxx/uMXZ9Hcfvg==}
 
+  '@fuman/net@0.0.24':
+    resolution: {integrity: sha512-g9rUP43+tfT/wiQYFd8IMGjUUZjWg9slGtvcsnT1scmJKIyRGPcDGVqQw8ziFYFSO7CqpIPd2YUqYdbTbKNu1g==}
+
   '@fuman/node@0.0.23':
     resolution: {integrity: sha512-rMYtFOZBy9FmrdDosP+n6zTnL7JPIYMYzj5PgsyiYZxltOO0rWj4U2P7qxZUWR2Ogvl6gg7Z2MAK5a245AhBHA==}
+    peerDependencies:
+      ws: ^8.18.1
+    peerDependenciesMeta:
+      ws:
+        optional: true
+
+  '@fuman/node@0.0.24':
+    resolution: {integrity: sha512-K4deYnW1showAba0PxAFt70CB1aWAa5SqtTgdbB6HM+4tMtoAKK+e6jn7WrCKtqzsJWJOG0+1M4qXn8yRz2lOg==}
     peerDependencies:
       ws: ^8.18.1
     peerDependenciesMeta:
@@ -1294,6 +1308,9 @@ packages:
 
   '@fuman/utils@0.0.23':
     resolution: {integrity: sha512-dTpiCi5CLkqfpf2PvsvEyX4WP3dj3r8j/ffm0/H/Xi3atCI4O4wNWhN+nn8th6k24zC1+8ooJJdiSKylepJnag==}
+
+  '@fuman/utils@0.0.24':
+    resolution: {integrity: sha512-sQxT4Eeg5BjXTEAF7TTynWjpewAZhg/xJRq1w2CvZL7jMFhEaqp+EfGcWQs11gQrvwEG7DnikJjEh/tkMKnA7g==}
 
   '@gerrit0/mini-shiki@3.20.0':
     resolution: {integrity: sha512-Wa57i+bMpK6PGJZ1f2myxo3iO+K/kZikcyvH8NIqNNZhQUbDav7V9LQmWOXhf946mz5c1NZ19WMsGYiDKTryzQ==}
@@ -1336,17 +1353,17 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jsr/fuman__deno@0.0.23':
-    resolution: {integrity: sha512-lSG1Z49Dn5rJiP9huYJoy9GKXyvTWX6mauHmlMkaAhxgcE9ht4lCUvJfvmMqBxGoIioX/ke6VDzL0qj2qC3GWA==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__deno/0.0.23.tgz}
+  '@jsr/fuman__deno@0.0.24':
+    resolution: {integrity: sha512-N+1GD4uRR6R7/7e9H3IZZFFVgVYA1IIN/4g3wN/fDjGleMCGWTpe86Z1yf+8BuIdmWaDCLnI4Qwag155Og33dw==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__deno/0.0.24.tgz}
 
-  '@jsr/fuman__io@0.0.23':
-    resolution: {integrity: sha512-TeXDccb2zON+/Os9gZVTWW7fTei7B8SK+f00zuXG+sOY4pVqsudBmZ+0FbQYFp5nsL5DOYu2HkDuuIgRUDDmqQ==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__io/0.0.23.tgz}
+  '@jsr/fuman__io@0.0.24':
+    resolution: {integrity: sha512-gyIV8RF24YOQfwwM+zE/UM1cooqowBPMUqxXPPbA7V12t6DSL5o47VkQT8gu3c/x+KByjuK4xMg/t38iKwNUHQ==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__io/0.0.24.tgz}
 
-  '@jsr/fuman__net@0.0.23':
-    resolution: {integrity: sha512-AKpJ7d6FDvMlh5ehmEgBrWTS7P486mIxdSEJ0+yEoERdCH+QoQsex9ckPto5ddEI75+yypwTXXHhWRqCGfgMmw==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__net/0.0.23.tgz}
+  '@jsr/fuman__net@0.0.24':
+    resolution: {integrity: sha512-vzRsi/YNTMK4dYcDYW7RjmWgXNsSkV+DH9ktQZbfW4599CJIZsuEQ3qZKdjuQAIJpJ+n8e6c3EX26QHeusGIrg==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__net/0.0.24.tgz}
 
-  '@jsr/fuman__utils@0.0.23':
-    resolution: {integrity: sha512-cYpR0yJ3Hz/EoAuKXdcPAnMyVhE9N2dHdPEVpVqVj5O6FsMOZMsahRVfYYfEJMLG8gPQR1t9gnP0v9Xu6AgYog==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__utils/0.0.23.tgz}
+  '@jsr/fuman__utils@0.0.24':
+    resolution: {integrity: sha512-SpqUeiJWBT7SSVHg9MAhD8E145HflRohY0Ks293FI5ohNKXiwFswWdgxkxy/WDbDtQqUORDd94CS4YyTfe+GDQ==, tarball: https://npm.jsr.io/~/11/@jsr/fuman__utils/0.0.24.tgz}
 
   '@jsr/std__assert@0.223.0':
     resolution: {integrity: sha512-qcx+Oe/fdwQu3+XXTFXN6j7bLlEbgHDXvqokSCdJknqOz8bOdzMT5TW1bJbKhInUx2M8Kiz80HLm8VuMaOx6Xw==, tarball: https://npm.jsr.io/~/11/@jsr/std__assert/0.223.0.tgz}
@@ -4744,11 +4761,11 @@ snapshots:
       - tough-cookie
       - ws
 
-  '@fuman/bun@0.0.23':
+  '@fuman/bun@0.0.24':
     dependencies:
-      '@fuman/io': 0.0.23
-      '@fuman/net': 0.0.23
-      '@fuman/utils': 0.0.23
+      '@fuman/io': 0.0.24
+      '@fuman/net': 0.0.24
+      '@fuman/utils': 0.0.24
 
   '@fuman/fetch@0.5.0':
     dependencies:
@@ -4759,10 +4776,19 @@ snapshots:
     dependencies:
       '@fuman/utils': 0.0.23
 
+  '@fuman/io@0.0.24':
+    dependencies:
+      '@fuman/utils': 0.0.24
+
   '@fuman/net@0.0.23':
     dependencies:
       '@fuman/io': 0.0.23
       '@fuman/utils': 0.0.23
+
+  '@fuman/net@0.0.24':
+    dependencies:
+      '@fuman/io': 0.0.24
+      '@fuman/utils': 0.0.24
 
   '@fuman/node@0.0.23(ws@8.18.3)':
     dependencies:
@@ -4772,9 +4798,19 @@ snapshots:
     optionalDependencies:
       ws: 8.18.3
 
+  '@fuman/node@0.0.24(ws@8.18.3)':
+    dependencies:
+      '@fuman/io': 0.0.24
+      '@fuman/net': 0.0.24
+      '@fuman/utils': 0.0.24
+    optionalDependencies:
+      ws: 8.18.3
+
   '@fuman/utils@0.0.19': {}
 
   '@fuman/utils@0.0.23': {}
+
+  '@fuman/utils@0.0.24': {}
 
   '@gerrit0/mini-shiki@3.20.0':
     dependencies:
@@ -4819,22 +4855,22 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@jsr/fuman__deno@0.0.23':
+  '@jsr/fuman__deno@0.0.24':
     dependencies:
-      '@jsr/fuman__io': 0.0.23
-      '@jsr/fuman__net': 0.0.23
-      '@jsr/fuman__utils': 0.0.23
+      '@jsr/fuman__io': 0.0.24
+      '@jsr/fuman__net': 0.0.24
+      '@jsr/fuman__utils': 0.0.24
 
-  '@jsr/fuman__io@0.0.23':
+  '@jsr/fuman__io@0.0.24':
     dependencies:
-      '@jsr/fuman__utils': 0.0.23
+      '@jsr/fuman__utils': 0.0.24
 
-  '@jsr/fuman__net@0.0.23':
+  '@jsr/fuman__net@0.0.24':
     dependencies:
-      '@jsr/fuman__io': 0.0.23
-      '@jsr/fuman__utils': 0.0.23
+      '@jsr/fuman__io': 0.0.24
+      '@jsr/fuman__utils': 0.0.24
 
-  '@jsr/fuman__utils@0.0.23': {}
+  '@jsr/fuman__utils@0.0.24': {}
 
   '@jsr/std__assert@0.223.0':
     dependencies:
@@ -4890,9 +4926,9 @@ snapshots:
 
   '@mtcute/node@file:packages/node(ws@8.18.3)':
     dependencies:
-      '@fuman/net': 0.0.23
-      '@fuman/node': 0.0.23(ws@8.18.3)
-      '@fuman/utils': 0.0.23
+      '@fuman/net': 0.0.24
+      '@fuman/node': 0.0.24(ws@8.18.3)
+      '@fuman/utils': 0.0.24
       '@mtcute/core': link:packages/core
       '@mtcute/html-parser': link:packages/html-parser
       '@mtcute/markdown-parser': link:packages/markdown-parser
