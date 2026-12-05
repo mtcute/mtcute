@@ -1,6 +1,7 @@
 import type { SessionConnection } from './session-connection.js'
 import { Deferred } from '@fuman/utils'
 import { StubTelegramClient } from '@mtcute/test'
+import { TlBinaryReader, TlBinaryWriter, TlUnknownObjectError } from '@mtcute/tl-runtime'
 import Long from 'long'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -50,6 +51,75 @@ describe('SessionConnection', () => {
       conn['_flush']()
 
       expect(reset).not.toHaveBeenCalled()
+
+      await client.destroy()
+    })
+  })
+
+  describe('unknown objects', () => {
+    const UNKNOWN_ID = 0xDEADBEEF
+
+    it('should drop an unreadable update, re-init the connection and request the difference', async () => {
+      const { client, conn } = await createConnection()
+
+      const reset = vi.spyOn(conn, '_resetSession')
+      const handle = vi.spyOn(conn, '_handleMessage')
+      const onUpdate = vi.fn()
+      conn.onUpdate.add(onUpdate)
+      conn._session.initConnectionCalled = true
+      conn.params.disableUpdates = false
+      const unreadableMsgId = Long.fromBits(1, 0x5F00_0000)
+      const ackMsgId = Long.fromBits(5, 0x5F00_0000)
+
+      const w = TlBinaryWriter.manual(56)
+      w.uint(0x73F1F8DC) // msg_container
+      w.uint(2)
+      w.long(unreadableMsgId)
+      w.uint(1)
+      w.uint(4)
+      w.uint(UNKNOWN_ID)
+      w.long(ackMsgId)
+      w.uint(3)
+      w.uint(12)
+      w.uint(0x62D6B459) // mt_msgs_ack
+      w.uint(0x1CB5C415) // vector
+      w.uint(0)
+
+      conn['_handleRawMessage'](Long.fromBits(9, 0x5F00_0000), 0, new TlBinaryReader(conn['_readerMap'], w.uint8View))
+
+      expect(reset).not.toHaveBeenCalled()
+      expect(conn._session.queuedAcks.some((it: Long) => it.eq(unreadableMsgId))).toBe(true)
+      expect(handle).toHaveBeenCalledOnce()
+      expect(handle).toHaveBeenCalledWith(ackMsgId, expect.anything())
+      expect(conn._session.initConnectionCalled).toBe(false)
+      expect(onUpdate).toHaveBeenCalledWith({ _: 'updatesTooLong' })
+
+      await client.destroy()
+    })
+
+    it('should reject the request with an unreadable result without resetting the session', async () => {
+      const { client, conn } = await createConnection()
+
+      const reset = vi.spyOn(conn, '_resetSession')
+      const reqMsgId = Long.fromNumber(4)
+      const promise = new Deferred<unknown>()
+      conn._session.pendingMessages.set(reqMsgId, {
+        _: 'rpc',
+        rpc: { method: 'help.getConfig', promise, data: new Uint8Array(), initConn: true },
+      })
+      conn._session.initConnectionCalled = false
+
+      const w = TlBinaryWriter.manual(16)
+      w.uint(0xF35C6D01) // rpc_result
+      w.long(reqMsgId)
+      w.uint(UNKNOWN_ID)
+
+      conn['_handleRawMessage'](Long.fromBits(1, 0x5F00_0000), 0, new TlBinaryReader(conn['_readerMap'], w.uint8View))
+
+      await expect(promise.promise).rejects.toBeInstanceOf(TlUnknownObjectError)
+      expect(reset).not.toHaveBeenCalled()
+      expect(conn._session.pendingMessages.has(reqMsgId)).toBe(false)
+      expect(conn._session.initConnectionCalled).toBe(true)
 
       await client.destroy()
     })

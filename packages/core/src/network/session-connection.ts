@@ -615,16 +615,6 @@ export class SessionConnection extends PersistentConnection {
     try {
       this._session.decryptMessage(data, this._handleRawMessage)
     } catch (err) {
-      if (err instanceof TlUnknownObjectError) {
-        // for some reason, the server sometimes downgrades the layer and we start receiving
-        // objects from older ones, which we cannot read. im not sure why, perhaps due to the auth
-        // key being used by multiple clients with different layers.
-        this.log.warn('received unknown object %s, reconnecting...', err.objectId.toString(16))
-        this._resetSession('unknown object')
-
-        return
-      }
-
       this.log.error('failed to decrypt message: %s\ndata: %h', err, data)
     }
   }
@@ -662,8 +652,31 @@ export class SessionConnection extends PersistentConnection {
       return this._onRpcResult(messageId, message)
     }
 
-    // we are safe.. i guess
-    this._handleMessage(messageId, message.object(objectId))
+    let parsed
+
+    try {
+      parsed = message.object(objectId)
+    } catch (err) {
+      if (err instanceof TlUnknownObjectError) {
+        // for some reason, the server sometimes downgrades the layer and we start receiving
+        // objects from older ones, which we cannot read. im not sure why, perhaps due to the auth
+        // key being used by multiple clients with different layers.
+        // like tdlib, we drop the update, re-send initConnection with our layer and fetch the difference
+        this.log.warn('ignoring unknown object %s (msg_id: %l)', err.objectId.toString(16), messageId)
+        this._sendAck(messageId)
+        this._session.initConnectionCalled = false
+
+        if (!this.params.disableUpdates) {
+          this.onUpdate.emit({ _: 'updatesTooLong' })
+        }
+
+        return
+      }
+
+      throw err
+    }
+
+    this._handleMessage(messageId, parsed)
   }
 
   private _handleMessage(messageId: Long, message_: unknown): void {
@@ -863,32 +876,39 @@ export class SessionConnection extends PersistentConnection {
     const resultConstructorId = message.peekUint()
 
     let result: any
+    let unreadableError: TlUnknownObjectError | undefined
 
     const customReader = this._readerMap._results![rpc.method]
 
-    if (resultConstructorId === RPC_ERROR_ID) {
-      // we need to handle this before anything else because otherwise we might
-      // try to use customReader on an error which will inevitably fail or break
-      result = message.object()
-    } else {
-      const objectId = message.peekUint()
-
-      // bruh
-      if (objectId === GZIP_PACKED_ID) {
-        // skip 4 bytes
-        message.pos += 4
-        const inner = this._crypto.gunzip(message.bytes())
-        if (customReader) {
-          result = customReader(new TlBinaryReader(this._readerMap, inner))
-        } else {
-          // eslint-disable-next-line ts/no-unsafe-assignment
-          result = TlBinaryReader.deserializeObject(this._readerMap, inner)
-        }
-      } else if (customReader) {
-        result = customReader(message)
-      } else {
+    try {
+      if (resultConstructorId === RPC_ERROR_ID) {
+        // we need to handle this before anything else because otherwise we might
+        // try to use customReader on an error which will inevitably fail or break
         result = message.object()
+      } else {
+        const objectId = message.peekUint()
+
+        // bruh
+        if (objectId === GZIP_PACKED_ID) {
+          // skip 4 bytes
+          message.pos += 4
+          const inner = this._crypto.gunzip(message.bytes())
+          if (customReader) {
+            result = customReader(new TlBinaryReader(this._readerMap, inner))
+          } else {
+            // eslint-disable-next-line ts/no-unsafe-assignment
+            result = TlBinaryReader.deserializeObject(this._readerMap, inner)
+          }
+        } else if (customReader) {
+          result = customReader(message)
+        } else {
+          result = message.object()
+        }
       }
+    } catch (err) {
+      if (!(err instanceof TlUnknownObjectError)) throw err
+
+      unreadableError = err
     }
 
     // initConnection call was definitely received and
@@ -902,7 +922,18 @@ export class SessionConnection extends PersistentConnection {
 
     this.log.verbose('<<< (%s:%l) %j', rpc.method, reqMsgId, result)
 
-    if (result._ === 'mt_rpc_error') {
+    if (unreadableError) {
+      this.log.warn(
+        'received unreadable result for %l (%s): unknown object %s',
+        reqMsgId,
+        rpc.method,
+        unreadableError.objectId.toString(16),
+      )
+
+      if (rpc.cancelled) return
+
+      rpc.promise.reject(unreadableError)
+    } else if (result._ === 'mt_rpc_error') {
       const res = result as mtp.RawMt_rpc_error
       this.log.debug(
         'received rpc_error [%d:%s] for %l (%s)',
