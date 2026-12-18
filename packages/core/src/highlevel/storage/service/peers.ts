@@ -194,7 +194,7 @@ export class PeersService extends BaseService {
         return
     }
 
-    const cached = this._cache.get(peer.id)
+    const cached = this._cache.get(dto.id)
 
     let newComplete = peer
 
@@ -202,7 +202,7 @@ export class PeersService extends BaseService {
       // we need to be careful with saving min peers,
       // as we only need to update *some* fields of the `complete` object.
 
-      const existing = cached?.complete ?? await this.getCompleteById(peer.id)
+      const existing = cached?.complete ?? await this.getCompleteById(dto.id)
       if (existing && !(existing as Extract<typeof existing, { min?: unknown }>).min) {
         if (existing._ === 'channel' && peer._ === 'channel') {
           // ref: https://corefork.telegram.org/constructor/channel
@@ -292,7 +292,7 @@ export class PeersService extends BaseService {
         // until then, they are either served from in-memory cache,
         // or an older version is fetched from DB
 
-        this._pendingWrites.set(peer.id, dto)
+        this._pendingWrites.set(dto.id, dto)
         this._writePendingLater()
         cached.complete = newComplete
 
@@ -303,7 +303,7 @@ export class PeersService extends BaseService {
     // entity is not cached in memory, or the access hash has changed
     // we need to update it in the DB asap, and also update the in-memory cache
     await this._peers.store(dto)
-    this._cache.set(peer.id, {
+    this._cache.set(dto.id, {
       peer: getInputPeer(dto),
       complete: newComplete,
     })
@@ -311,7 +311,7 @@ export class PeersService extends BaseService {
     // todo: if (!this._cachedSelf?.isBot) {
     // we have the full peer, we no longer need the references
     // we can skip this in the other branch, since in that case it would've already been deleted
-    await this._refs.deleteByPeer(peer.id)
+    await this._refs.deleteByPeer(dto.id)
   }
 
   private async _writePending() {
