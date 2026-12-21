@@ -79,6 +79,10 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
+    # e2e jobs share telegram sessions, running them in parallel gets the auth keys revoked
+    concurrency:
+      group: e2e
+      cancel-in-progress: false
     needs: [lint, test-node, test-web, test-bun, test-deno]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
@@ -103,6 +107,9 @@ jobs:
             pnpm run test:all
   e2e-deno:
     runs-on: ubuntu-latest
+    concurrency:
+      group: e2e
+      cancel-in-progress: false
     needs: [e2e]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
@@ -130,6 +137,9 @@ jobs:
             deno task test:all
   e2e-bun:
     runs-on: ubuntu-latest
+    concurrency:
+      group: e2e
+      cancel-in-progress: false
     needs: [e2e-deno]
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
