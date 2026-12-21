@@ -11,6 +11,7 @@ import type { CreateGroupResult } from './methods/chats/create-group.js'
 import type { JoinChatResult } from './methods/chats/join-chat.js'
 import type { DraftMessageInput } from './methods/chats/save-draft.js'
 import type { CommunityParticipantChats } from './methods/communities/get-community-participant-chats.js'
+import type { GetFeedOffset } from './methods/feed/get-feed.js'
 import type { GetForumTopicsOffset } from './methods/forums/get-forum-topics.js'
 import type { InputStarGiftAttributeIds, ResaleStarGiftsMeta } from './methods/gifts/get-resale-star-gifts.js'
 import type { StarGiftUpgradeOptions } from './methods/gifts/get-star-gift-upgrade-options.js'
@@ -168,6 +169,8 @@ import { editEphemeralMessage } from './methods/ephemeral/edit-ephemeral-message
 import { getEphemeralCallbackAnswer } from './methods/ephemeral/get-ephemeral-callback-answer.js'
 import { getWelcomeMessages } from './methods/ephemeral/get-welcome-messages.js'
 import { sendEphemeralMessage } from './methods/ephemeral/send-ephemeral-message.js'
+import { getFeed } from './methods/feed/get-feed.js'
+import { iterFeed } from './methods/feed/iter-feed.js'
 import { downloadAsBuffer } from './methods/files/download-buffer.js'
 import { downloadChunk } from './methods/files/download-chunk.js'
 import { _normalizeFileDownloadLocation, downloadAsIterable } from './methods/files/download-iterable.js'
@@ -3112,6 +3115,66 @@ export interface TelegramClient extends ITelegramClient {
        */
       shouldDispatch?: true
     }): Promise<EphemeralMessage>
+
+  /**
+   * Get posts from the News feed: posts of the channels you follow
+   * and of the channels you moved to News, newest first.
+   *
+   * **Note**: Telegram returns each part of an album as a separate message,
+   * use {@link Message.groupedIdUnique} to group them.
+   *
+   * **Note**: currently, News is only available to Premium users,
+   * others will get a `PREMIUM_ACCOUNT_REQUIRED` error.
+   *
+   * **Available**: 👤 users only
+   *
+   * @param params  Additional parameters
+   */
+  getFeed(
+    params?: {
+    /**
+     * Limits the number of messages to be retrieved.
+     *
+     * @default  100
+     */
+      limit?: number
+
+      /**
+       * Offset for pagination, usually `.next` of the previous page.
+       * Messages older than the message at this position are returned.
+       */
+      offset?: GetFeedOffset
+    }): Promise<ArrayPaginated<Message, GetFeedOffset>>
+
+  /**
+   * Iterate over posts in the News feed, newest first.
+   *
+   * Iterable version of {@link getFeed}
+   *
+   * **Note**: Telegram rate-limits this method quite aggressively,
+   * so iterating over a large part of the feed will likely result in a `FLOOD_WAIT`.
+   *
+   * **Available**: 👤 users only
+   *
+   * @param params  Additional parameters
+   */
+  iterFeed(
+    params?: Parameters<typeof getFeed>[1] & {
+    /**
+     * Limits the number of messages to be retrieved.
+     *
+     * @default  `Infinity`, i.e. all messages are returned
+     */
+      limit?: number
+
+      /**
+       * Chunk size, which will be passed as `limit` parameter
+       * for `feed.getFeed`. Usually you shouldn't care about this.
+       *
+       * @default  100
+       */
+      chunkSize?: number
+    }): AsyncIterableIterator<Message>
   /**
    * Download a file and return its contents as a Buffer.
    *
@@ -8392,6 +8455,12 @@ TelegramClient.prototype.getWelcomeMessages = function (...args) {
 }
 TelegramClient.prototype.sendEphemeralMessage = function (...args) {
   return sendEphemeralMessage(this._client, ...args)
+}
+TelegramClient.prototype.getFeed = function (...args) {
+  return getFeed(this._client, ...args)
+}
+TelegramClient.prototype.iterFeed = function (...args) {
+  return iterFeed(this._client, ...args)
 }
 TelegramClient.prototype.downloadAsBuffer = function (...args) {
   return downloadAsBuffer(this._client, ...args)

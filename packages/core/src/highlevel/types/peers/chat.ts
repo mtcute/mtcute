@@ -267,6 +267,16 @@ export class Chat {
     }
   }
 
+  /**
+   * Whether this channel was moved to News.
+   *
+   * Such channels are usually not listed among your dialogs,
+   * but their posts are still available in the feed (see {@link TelegramClient.getFeed})
+   */
+  get isInNews(): boolean {
+    return this.raw._ === 'channel' && this.raw.inNews!
+  }
+
   /** Whether this chat has a call/livestrean active */
   get hasCall(): boolean {
     return 'callActive' in this.raw ? this.raw.callActive! : false
