@@ -35,7 +35,7 @@ describe('PeersService', () => {
 
     expect(await peers.getById(id)).toMatchObject({ accessHash: Long.fromInt(123) })
     expect(await peers.getCompleteById(id)).toMatchObject({ verified: true })
-    expect(await storage.peers.getById(id)).toMatchObject({
+    expect(storage.peers.getById(id)).toMatchObject({
       isMin: false,
       accessHash: longToFastString(Long.fromInt(123)),
     })
