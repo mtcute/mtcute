@@ -63,13 +63,15 @@ export async function getFeed(
   const last = msgs[msgs.length - 1]
   let next: GetFeedOffset | undefined
 
-  if (last) {
+  if (res.messages.length) {
     // same as official clients: prefer the position suggested by the server,
     // unless it is not older than the oldest returned message
     const min = res.minPosition
-    next = min && min.date < last.raw.date
-      ? { date: min.date, peer: min.peer, id: min.id }
-      : { date: last.raw.date, peer: last.raw.peerId, id: last.id }
+    if (min && min.date < (last?.raw.date ?? offset?.date ?? Infinity)) {
+      next = { date: min.date, peer: min.peer, id: min.id }
+    } else if (last) {
+      next = { date: last.raw.date, peer: last.raw.peerId, id: last.id }
+    }
   }
 
   return makeArrayPaginated(msgs, msgs.length, next)

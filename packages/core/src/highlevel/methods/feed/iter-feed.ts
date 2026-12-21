@@ -44,8 +44,6 @@ export async function* iterFeed(
       offset,
     })
 
-    if (!res.length) return
-
     for (const msg of res) {
       yield msg
 

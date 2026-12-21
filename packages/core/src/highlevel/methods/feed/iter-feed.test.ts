@@ -11,7 +11,13 @@ function post(id: number, date: number): tl.RawMessage {
 }
 
 function feed(messages: tl.TypeMessage[]): tl.feed.RawFeedMessages {
-  return { _: 'feed.feedMessages', messages, chats: [createStub('channel', { id: 1, accessHash: Long.fromInt(1) })], users: [] }
+  return {
+    _: 'feed.feedMessages',
+    settings: { _: 'feedSettings', filterIds: [] },
+    messages,
+    chats: [createStub('channel', { id: 1, accessHash: Long.fromInt(1) })],
+    users: [],
+  }
 }
 
 describe('iterFeed', () => {

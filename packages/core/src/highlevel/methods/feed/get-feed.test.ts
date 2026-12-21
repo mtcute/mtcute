@@ -17,6 +17,7 @@ function post(channelId: number, id: number, date: number): tl.RawMessage {
 function feed(messages: tl.TypeMessage[]): tl.feed.RawFeedMessages {
   return {
     _: 'feed.feedMessages',
+    settings: { _: 'feedSettings', filterIds: [] },
     messages,
     chats: [channel(1), channel(2)],
     users: [],
