@@ -194,19 +194,15 @@ export class PeersService extends BaseService {
         return
     }
 
-    const cached = this._cache.get(peer.id)
-
-    let newComplete = peer
-
     if ((peer as Extract<typeof peer, { min?: unknown }>).min) {
       // we need to be careful with saving min peers,
       // as we only need to update *some* fields of the `complete` object.
 
-      const existing = cached?.complete ?? await this.getCompleteById(peer.id)
+      const existing = await this.getCompleteById(dto.id)
       if (existing && !(existing as Extract<typeof existing, { min?: unknown }>).min) {
         if (existing._ === 'channel' && peer._ === 'channel') {
           // ref: https://corefork.telegram.org/constructor/channel
-          newComplete = {
+          return this.store({
             ...existing,
             title: peer.title,
             megagroup: peer.megagroup,
@@ -230,20 +226,20 @@ export class PeersService extends BaseService {
             joinRequest: peer.joinRequest,
             verified: peer.verified,
             defaultBannedRights: peer.defaultBannedRights,
-          }
+          })
         } else if (existing._ === 'community' && peer._ === 'community') {
           // ref: CommunityManager::on_get_community in tdlib
-          newComplete = {
+          return this.store({
             ...existing,
             title: peer.title,
             photo: peer.photo,
             defaultBannedRights: peer.defaultBannedRights,
-          }
+          })
         } else if (existing._ === 'user' && peer._ === 'user') {
           // ref: https://corefork.telegram.org/constructor/user
           // all fields except the ones marked "do not apply changes to this field if the min flag is set"
           // are safe to apply
-          newComplete = {
+          return this.store({
             ...existing,
             deleted: peer.deleted,
             bot: peer.bot,
@@ -274,10 +270,20 @@ export class PeersService extends BaseService {
             color: peer.color,
             profileColor: peer.profileColor,
             botActiveUsers: peer.botActiveUsers,
-          }
+          })
         }
       }
     }
+
+    if (dto.isMin) {
+      // min access hash is only valid for some methods (e.g. downloading profile photos),
+      // for everything else the peer must be addressed via a message reference
+      if (!this._cache.has(dto.id)) await this._peers.store(dto)
+
+      return
+    }
+
+    const cached = this._cache.get(dto.id)
 
     if (cached && this.options.updatesWriteInterval !== 0 && !this._closed) {
       const oldAccessHash = (cached.peer as Extract<tl.TypeInputPeer, { accessHash?: unknown }>).accessHash
@@ -292,9 +298,9 @@ export class PeersService extends BaseService {
         // until then, they are either served from in-memory cache,
         // or an older version is fetched from DB
 
-        this._pendingWrites.set(peer.id, dto)
+        this._pendingWrites.set(dto.id, dto)
         this._writePendingLater()
-        cached.complete = newComplete
+        cached.complete = peer
 
         return
       }
@@ -303,15 +309,15 @@ export class PeersService extends BaseService {
     // entity is not cached in memory, or the access hash has changed
     // we need to update it in the DB asap, and also update the in-memory cache
     await this._peers.store(dto)
-    this._cache.set(peer.id, {
+    this._cache.set(dto.id, {
       peer: getInputPeer(dto),
-      complete: newComplete,
+      complete: peer,
     })
 
     // todo: if (!this._cachedSelf?.isBot) {
     // we have the full peer, we no longer need the references
     // we can skip this in the other branch, since in that case it would've already been deleted
-    await this._refs.deleteByPeer(peer.id)
+    await this._refs.deleteByPeer(dto.id)
   }
 
   private async _writePending() {
@@ -415,12 +421,9 @@ export class PeersService extends BaseService {
     if (!dto) return null
     if (!allowMin && dto.isMin) return null
 
-    const cacheItem: CacheItem = {
-      peer: getInputPeer(dto),
-      complete: this._deserializeTl(dto.complete) as tl.TypeUser | tl.TypeChat | null,
-    }
-    this._cache.set(id, cacheItem)
+    const complete = this._deserializeTl(dto.complete) as tl.TypeUser | tl.TypeChat | null
+    if (!dto.isMin) this._cache.set(id, { peer: getInputPeer(dto), complete })
 
-    return cacheItem.complete
+    return complete
   }
 }
