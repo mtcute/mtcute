@@ -253,6 +253,25 @@ describe('HtmlMessageEntityParser', () => {
     it('should replace multiple spaces with &nbsp;', () => {
       test('plain    plain', [], 'plain&nbsp;&nbsp;&nbsp;&nbsp;plain')
     })
+
+    it('should preserve newlines and multiple spaces around entities', () => {
+      const text = 'title\n\nbold  between\nitalic\nend'
+      const entities = [
+        createEntity('messageEntityBold', 7, 4),
+        createEntity('messageEntityItalic', 21, 6),
+      ]
+
+      test(
+        text,
+        entities,
+        'title<br><br><b>bold</b>&nbsp;&nbsp;between<br><i>italic</i><br>end',
+      )
+      expect(htm(htm.unparse({ text, entities }))).eql({ text, entities })
+    })
+
+    it('should preserve newlines around entities without a tag', () => {
+      test('hi\n@durov\nbye', [createEntity('messageEntityMention', 3, 6)], 'hi<br>@durov<br>bye')
+    })
   })
 
   describe('parse', () => {

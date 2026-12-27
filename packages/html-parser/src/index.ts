@@ -398,6 +398,16 @@ export interface HtmlUnparseOptions {
   syntaxHighlighter?: (code: string, language: string) => string
 }
 
+function _unparsePlain(keepWhitespace: boolean, text: string): string {
+  if (keepWhitespace) return escape(text)
+
+  return escape(text)
+    .replace(/\n/g, '<br>')
+    .replace(/ {2,}/g, (match) => {
+      return '&nbsp;'.repeat(match.length)
+    })
+}
+
 // internal function that uses recursion to correctly process nested & overlapping entities
 function _unparse(
   keepWhitespace: boolean,
@@ -411,13 +421,7 @@ function _unparse(
   if (!text) return text
 
   if (!entities.length || entities.length === entitiesOffset) {
-    if (keepWhitespace) return escape(text)
-
-    return escape(text)
-      .replace(/\n/g, '<br>')
-      .replace(/ {2,}/g, (match) => {
-        return '&nbsp;'.repeat(match.length)
-      })
+    return _unparsePlain(keepWhitespace, text)
   }
 
   const end = offset + length
@@ -441,7 +445,7 @@ function _unparse(
 
     if (relativeOffset > lastOffset) {
       // add missing plain text
-      html.push(escape(text.substring(lastOffset, relativeOffset)))
+      html.push(_unparsePlain(keepWhitespace, text.substring(lastOffset, relativeOffset)))
     } else if (relativeOffset < lastOffset) {
       length -= lastOffset - relativeOffset
       relativeOffset = lastOffset
@@ -524,7 +528,7 @@ function _unparse(
     lastOffset = relativeOffset + (skip ? 0 : length)
   }
 
-  html.push(escape(text.substr(lastOffset)))
+  html.push(_unparsePlain(keepWhitespace, text.substr(lastOffset)))
 
   return html.join('')
 }
