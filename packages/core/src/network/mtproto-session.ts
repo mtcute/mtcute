@@ -102,6 +102,7 @@ export class MtprotoSession {
   _authKeyTempSecondary: AuthKey
 
   _timeOffset: number = Math.floor(performance.timeOrigin / 1000)
+  _timeOffsetSynced = false
   _lastMessageId: Long = Long.ZERO
   _seqNo = 0
 
@@ -187,13 +188,20 @@ export class MtprotoSession {
   }
 
   updateTimeOffset(offset: number, force = false): void {
-    if (!force && offset <= this._timeOffset) return
+    const shouldForce = force || !this._timeOffsetSynced
+    if (!shouldForce && offset <= this._timeOffset) return
+
+    const decreased = offset < this._timeOffset
+    this._timeOffsetSynced = true
+    if (offset === this._timeOffset) return
 
     this.log.debug('time offset updated: %d', offset)
     this._timeOffset = offset
-    // lastMessageId was generated with (potentially) wrong time
-    // reset it to avoid bigger issues - at worst, we'll get bad_msg_notification
-    this._lastMessageId = Long.ZERO
+    if (decreased) {
+      // lastMessageId was generated with (potentially) wrong time
+      // reset it to avoid bigger issues - at worst, we'll get bad_msg_notification
+      this._lastMessageId = Long.ZERO
+    }
   }
 
   getServerTime(): number {
@@ -207,6 +215,7 @@ export class MtprotoSession {
    * If `keepPending` is set to `true`, pending requests will be kept
    */
   resetState(keepPending = false): void {
+    this._timeOffsetSynced = false
     this._lastMessageId = Long.ZERO
     this._seqNo = 0
 

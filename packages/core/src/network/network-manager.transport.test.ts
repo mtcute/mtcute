@@ -15,12 +15,14 @@ if (process.env.TEST_ENV !== 'browser') {
   const { createServer } = await import('node:net')
   const { TcpTransport } = await import('../../../node/src/utils/tcp.js')
 
+  let nextEmulatorId = 0
+
   async function createServerEmulator() {
     const sockets = new Set<Socket>()
     const errors: unknown[] = []
     let connections = 0
     let responses = 0
-    let messageId = Long.fromNumber(Math.floor(Date.now() / 1000)).shiftLeft(32).or(1)
+    let messageId = Long.fromBits((nextEmulatorId++ * 1024) | 1, Math.floor(Date.now() / 1000), true)
     const key = new Uint8Array(256)
     const crypto = defaultCryptoProvider
     const nearestDc = TlBinaryWriter.serializeObject(__tlWriterMap, createStub('nearestDc', {

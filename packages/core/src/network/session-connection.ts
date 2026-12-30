@@ -620,10 +620,45 @@ export class SessionConnection extends PersistentConnection {
   }
 
   private _handleRawMessage(messageId: Long, seqNo: number, message: TlBinaryReader): void {
+    if (messageId.isEven()) {
+      this.log.warn('ignoring message with invalid messageId = %l (is even)', messageId)
+
+      return
+    }
+
+    const msgTime = messageId.high >>> 0
+    const nowSec = Math.floor(performance.now() / 1000)
+    // MTProto server msg_ids are authenticated with the auth key, so advancing the offset forward
+    // on incoming packets recovers from monotonic clock pauses (e.g. system sleep) without allowing
+    // replays of past messages
+    this._session.updateTimeOffset(msgTime - nowSec)
+
+    const serverTime = nowSec + this._session._timeOffset
+    if (msgTime < serverTime - 300 || msgTime > serverTime + 30) {
+      this.log.warn(
+        'ignoring message with out-of-window msg_id = %l (msg_time = %d, server_time = %d)',
+        messageId,
+        msgTime,
+        serverTime,
+      )
+
+      return
+    }
+
+    if (!this._session.recentIncomingMsgIds.add(messageId)) {
+      this.log.debug('ignoring duplicate or too old message %l', messageId)
+
+      return
+    }
+
+    this._handleRawMessageBody(messageId, seqNo, message)
+  }
+
+  private _handleRawMessageBody(messageId: Long, seqNo: number, message: TlBinaryReader): void {
     const objectId = message.uint()
 
     if (objectId === GZIP_PACKED_ID) {
-      return this._handleRawMessage(
+      return this._handleRawMessageBody(
         messageId,
         seqNo,
         new TlBinaryReader(this._readerMap, this._crypto.gunzip(message.bytes())),
@@ -635,14 +670,24 @@ export class SessionConnection extends PersistentConnection {
 
       for (let i = 0; i < count; i++) {
         // msg_id:long seqno:int bytes:int
-        const msgId = message.long()
+        const msgId = message.long(true)
         const seqNo = message.uint() // seqno
         const length = message.uint()
 
         // container can't contain other containers, but can contain rpc_result
         const obj = message.raw(length)
 
-        this._handleRawMessage(msgId, seqNo, new TlBinaryReader(this._readerMap, obj))
+        if (msgId.isEven()) {
+          this.log.warn('ignoring container message with invalid messageId = %l (is even)', msgId)
+          continue
+        }
+
+        if (!this._session.recentIncomingMsgIds.add(msgId)) {
+          this.log.debug('ignoring duplicate or too old container message %l', msgId)
+          continue
+        }
+
+        this._handleRawMessageBody(msgId, seqNo, new TlBinaryReader(this._readerMap, obj))
       }
 
       return
@@ -680,17 +725,6 @@ export class SessionConnection extends PersistentConnection {
   }
 
   private _handleMessage(messageId: Long, message_: unknown): void {
-    if (messageId.isEven()) {
-      this.log.warn('warn: ignoring message with invalid messageId = %s (is even)', messageId)
-
-      return
-    }
-
-    if (!this._session.recentIncomingMsgIds.add(messageId)) {
-      this.log.debug('ignoring duplicate or too old message %s', messageId)
-
-      return
-    }
     const message = message_ as mtp.TlObject
 
     this.log.debug('received %s (msg_id: %l)', message._, messageId)
